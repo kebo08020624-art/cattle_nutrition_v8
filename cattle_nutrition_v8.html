@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="栄養計算">
+<title>繁殖和牛 栄養計算 v8</title>
+<style>
+  :root {
+    --primary: #2e7d32; --primary-light: #4caf50; --accent: #ff8f00;
+    --bg: #f5f5f5; --card: #ffffff; --text: #212121; --text-sub: #757575;
+    --border: #e0e0e0; --ok: #2e7d32; --warn: #f57c00; --ng: #c62828;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { background: var(--primary); color: white; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+  header h1 { font-size: 17px; font-weight: 700; }
+  .tab-bar { display: flex; background: white; border-bottom: 1px solid var(--border); position: sticky; top: 52px; z-index: 99; overflow-x: auto; }
+  .tab-btn { flex: 1; min-width: 60px; padding: 11px 4px; text-align: center; font-size: 11px; color: var(--text-sub); border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent; white-space: nowrap; }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
+  .page { display: none; padding: 12px; max-width: 600px; margin: 0 auto; }
+  .page.active { display: block; }
+  .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+  label { display: block; font-size: 12px; color: var(--text-sub); margin-bottom: 4px; margin-top: 10px; }
+  label:first-of-type { margin-top: 0; }
+  select, input[type=number], input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: white; appearance: none; -webkit-appearance: none; }
+  select:focus, input:focus { outline: none; border-color: var(--primary-light); }
+  .btn { display: block; width: 100%; padding: 13px; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center; }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-accent { background: var(--accent); color: white; }
+  .btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-danger { background: #c62828; color: white; }
+  .btn-sm { padding: 7px 14px; font-size: 12px; width: auto; border-radius: 8px; display: inline-block; }
+  .feed-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .feed-row select { font-size: 12px; padding: 8px; }
+  .feed-row input { width: 72px; padding: 8px; font-size: 13px; text-align: right; }
+  .feed-row .del-btn { background: #ffebee; color: #c62828; border: none; border-radius: 8px; padding: 8px 10px; font-size: 14px; cursor: pointer; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .result-item { background: var(--bg); border-radius: 8px; padding: 10px; text-align: center; }
+  .result-item .rlabel { font-size: 11px; color: var(--text-sub); }
+  .result-item .value { font-size: 16px; font-weight: 700; margin: 3px 0 2px; }
+  .result-item .req { font-size: 10px; color: var(--text-sub); }
+  .result-item.ok .value { color: var(--ok); }
+  .result-item.warn .value { color: var(--warn); }
+  .result-item.ng .value { color: var(--ng); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .badge-ok { background: #e8f5e9; color: var(--ok); }
+  .badge-warn { background: #fff3e0; color: var(--warn); }
+  .badge-ng { background: #ffebee; color: var(--ng); }
+  .badge-custom { background: #e3f2fd; color: #1565c0; }
+  .badge-info { background: #f3e5f5; color: #6a1b9a; }
+  .pct-bar { height: 6px; background: var(--border); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .pct-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .history-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .history-date { font-size: 11px; color: var(--text-sub); }
+  .history-stage { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .history-feeds { font-size: 12px; color: var(--text-sub); margin-bottom: 8px; }
+  .mini-results { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mini-result { font-size: 11px; background: var(--bg); padding: 3px 8px; border-radius: 6px; }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-sub); }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .section-label { font-size: 12px; font-weight: 700; color: var(--text-sub); margin: 16px 0 8px; padding-left: 4px; display: flex; align-items: center; justify-content: space-between; }
+  .add-feed-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px; border: 2px dashed var(--border); border-radius: 10px; background: none; color: var(--text-sub); font-size: 13px; cursor: pointer; width: 100%; margin-top: 4px; }
+  .note { font-size: 11px; color: var(--text-sub); padding: 6px 10px; background: #f9f9f9; border-radius: 6px; margin-top: 6px; }
+  .note.warn { background: #fff8e1; color: #795548; }
+  .full-result-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .full-result-table th { background: #f5f5f5; padding: 7px 8px; text-align: left; font-weight: 600; color: var(--text-sub); border-bottom: 1px solid var(--border); }
+  .full-result-table td { padding: 7px 8px; border-bottom: 1px solid #f0f0f0; }
+  .full-result-table tr:last-child td { border-bottom: none; }
+  /* モーダル */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; justify-content: center; align-items: flex-end; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: white; border-radius: 16px 16px 0 0; padding: 20px 16px 32px; width: 100%; max-width: 600px; max-height: 88vh; overflow-y: auto; }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .modal-close { background: #f5f5f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 16px; cursor: pointer; }
+  .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .input-grid .input-group { display: flex; flex-direction: column; gap: 4px; }
+  .input-grid label { margin-top: 0; }
+  .input-grid input { padding: 8px 10px; font-size: 13px; }
+  .master-feed-item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+  .master-feed-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px; }
+  .master-feed-name { font-weight: 700; font-size: 13px; flex: 1; }
+  .master-feed-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .master-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; font-size: 11px; }
+  .master-grid div span { color: var(--text-sub); }
+
+  .suggest-title { font-size: 13px; font-weight: 700; color: #e65100; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 300; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+  .required-star { color: #c62828; }
+  textarea { -webkit-appearance: none; }
+  /* 解説ページ */
+  .glossary-item { margin-bottom: 14px; border-left: 4px solid var(--primary-light); padding-left: 12px; }
+  .glossary-term { font-size: 15px; font-weight: 700; color: var(--primary); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .glossary-en { font-size: 12px; color: var(--text-sub); font-weight: 400; }
+  .glossary-desc { font-size: 13px; line-height: 1.7; color: var(--text); }
+  .glossary-tip { font-size: 11px; background: #e8f5e9; color: #1b5e20; border-radius: 6px; padding: 5px 10px; margin-top: 6px; }
+  .glossary-formula { font-size: 12px; background: #f3e5f5; color: #4a148c; border-radius: 6px; padding: 5px 10px; margin-top: 4px; font-family: monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🐄 繁殖和牛 栄養計算</h1>
+  <span style="font-size:11px;opacity:0.8">BW 540kg</span>
+</header>
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('calc',this)">📊 計算</button>
+  <button class="tab-btn" onclick="showTab('history',this)">📋 履歴</button>
+  <button class="tab-btn" onclick="showTab('master',this)">📦 飼料DB</button>
+  <button class="tab-btn" onclick="showTab('glossary',this)">📖 解説</button>
+</div>
+
+<!-- 計算タブ -->
+<div id="tab-calc" class="page active">
+  <div class="card">
+    <div class="card-title">🗓 ステージ選択</div>
+    <select id="stage-select" onchange="onStageChange()">
+      <option value="pre">分娩60日前（分娩2か月前）</option>
+      <option value="post0">分娩後0〜90日（泌乳6kg）</option>
+      <option value="post90">分娩後90日〜（泌乳4kg）</option>
+      <option value="maint">維持期（離乳後）</option>
+    </select>
+    <div id="stage-req-info" class="note" style="margin-top:8px;"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🌾 給与飼料</div>
+    <div id="feed-rows"></div>
+    <button class="add-feed-btn" onclick="addFeedRow()">＋ 飼料を追加</button>
+  </div>
+  <button class="btn btn-primary" onclick="calculate()" style="margin-bottom:12px;">計算する</button>
+  <div id="result-area" style="display:none;">
+    <div class="card">
+      <div class="card-title">📈 計算結果</div>
+      <div id="result-content"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 詳細・バランス指標</div>
+      <div id="result-detail"></div>
+    </div>
+    <div id="notes-area"></div>
+    <button class="btn btn-accent" onclick="openSaveModal()" style="margin-bottom:8px;">💾 この結果を保存</button>
+    <button class="btn btn-outline" onclick="suggestImprovements()" style="margin-bottom:8px;border-color:#ff8f00;color:#ff8f00;">💡 改善案を見る</button>
+    <div id="improvement-area"></div>
+    <button class="btn btn-outline" onclick="clearCalc()">クリア</button>
+  </div>
+</div>
+
+<!-- 履歴タブ -->
+<div id="tab-history" class="page">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <span style="font-size:14px;font-weight:700;">保存済み計算結果</span>
+    <button class="btn btn-danger btn-sm" onclick="clearAllHistory()">全削除</button>
+  </div>
+  <div id="history-list"></div>
+</div>
+
+<!-- 飼料DBタブ -->
+<div id="tab-master" class="page">
+  <div class="card">
+    <div class="card-title">📦 飼料データベース</div>
+    <input type="text" id="master-search" placeholder="飼料名で検索..." oninput="renderMaster()" style="margin-bottom:10px;">
+    <button class="btn btn-primary" onclick="openAddModal()" style="margin-bottom:12px;">＋ 新しい飼料を追加</button>
+    <div id="master-list"></div>
+  </div>
+</div>
+
+<!-- 解説タブ -->
+<div id="tab-glossary" class="page">
+  <div class="card">
+    <div class="card-title">📖 栄養指標の解説</div>
+    <p style="font-size:12px;color:var(--text-sub);margin-bottom:14px;">飼料の成分・指標の意味と繁殖和牛における役割を解説します。</p>
+
+    <div class="glossary-item">
+      <div class="glossary-term">CP <span class="glossary-en">粗タンパク質 Crude Protein</span></div>
+      <div class="glossary-desc">飼料中の窒素量×6.25で算出する「タンパク質相当量」。筋肉・骨・乳・胎子の形成、酵素・ホルモン合成に不可欠。繁殖牛では維持期で約12%DM、泌乳期・妊娠末期でさらに高い要求量が必要。<br>不足すると：発情不整・受胎率低下・産後の回復遅延。過剰だと：ルーメン内アンモニア過多→肝臓への負担増・受胎率低下。</div>
+      <div class="glossary-tip">💡 目安：乾物中12%以上。ただし過剰（18%超）も繁殖障害の原因に。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">粗脂肪 <span class="glossary-en">EE: Ether Extract</span></div>
+      <div class="glossary-desc">エーテルで抽出される脂質の総称。エネルギー密度が高く（炭水化物の約2.25倍）、体脂肪の蓄積や脂溶性ビタミン（A・D・E・K）の吸収を助ける。反芻動物ではルーメン微生物への影響が大きく、過剰摂取するとセルロース分解菌が抑制され繊維消化率が低下する。</div>
+      <div class="glossary-tip">💡 上限：乾物中5%以下。生米ぬかは脂肪21%と高いため配合率10%DM以内を厳守。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">粗繊維 <span class="glossary-en">CF: Crude Fiber</span></div>
+      <div class="glossary-desc">酸・アルカリ処理後に残る繊維成分。主にセルロースを反映するが、NDFより古い指標で現在はADF/NDFが主流。ルーメンの正常な蠕動（反芻）を促す物理的効果がある。粗飼料の割合の目安として現在も参照される。</div>
+      <div class="glossary-tip">💡 現在はNDF・ADFが繊維評価の主指標。CFはおおまかな目安として参照。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">粗灰分 <span class="glossary-en">Ash: Crude Ash</span></div>
+      <div class="glossary-desc">飼料を550℃で燃やした後に残る無機物（ミネラル）の総量。Ca・P・Mg・K・Na・Clなどを含む。灰分が多い飼料はミネラルが豊富だが、消化性有機物の割合が下がりエネルギー価が低くなる傾向がある。稲わらは灰分が高め（約17%）。</div>
+      <div class="glossary-tip">💡 NFCの計算式（100−NDF−CP−脂肪−灰分）に使用される重要な項目。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">TDN <span class="glossary-en">可消化養分総量 Total Digestible Nutrients</span></div>
+      <div class="glossary-desc">飼料のエネルギー価を表す最も基本的な指標。可消化粗タンパク質＋可消化炭水化物＋可消化粗脂肪×2.25で計算。1kgのTDNは約4.4Mcalのエネルギーに相当する。維持・泌乳・妊娠など全てのエネルギー要求量の基準として使われる。</div>
+      <div class="glossary-tip">💡 不足すると体脂肪が分解されBCS低下→発情・受胎率に影響。過剰は肥満→分娩障害・ケトーシスリスク。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">NDF <span class="glossary-en">中性デタージェント繊維 Neutral Detergent Fiber</span></div>
+      <div class="glossary-desc">中性洗剤（NDS）で抽出されない繊維。セルロース・ヘミセルロース・リグニンを含む「細胞壁成分」の総量。物理的な咀嚼・反芻刺激（effective NDF）を反映し、ルーメンpH維持に重要。NDFが低すぎるとルーメンアシドーシスのリスクが高まる。</div>
+      <div class="glossary-tip">💡 繁殖牛の目安：乾物中35〜40%以上。粗飼料の割合が下がるとNDFも下がるので注意。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">ADF <span class="glossary-en">酸性デタージェント繊維 Acid Detergent Fiber</span></div>
+      <div class="glossary-desc">酸性洗剤で抽出されない繊維。セルロースとリグニンを含む。NDFよりも難消化性成分の割合が高く、ADFが高いほど消化率（TDN）が低下する傾向がある。牧草の刈り取り時期の指標としても使われ、出穂後はADFが上昇して栄養価が低下する。</div>
+      <div class="glossary-tip">💡 ADFとTDNは負の相関関係。ADF↑ → TDN↓ が基本的な傾向。</div>
+    </div>
+
+    <div class="glossary-item">
+      <div class="glossary-term">NFC <span class="glossary-en">非繊維性炭水化物 Non-Fiber Carbohydrates</span></div>
+      <div class="glossary-desc">でんぷん・糖類・ペクチンなど、NDFに含まれない炭水化物の総称。ルーメン内で速やかに発酵しプロピオン酸などを産生。エネルギー源として効率が高く、インスリン分泌を刺激して繁殖ホルモン（IGF-1等）の分泌を促し受胎率に好影響を与える。</div>
+      <div class="glossary-formula">計算式: NFC(%) = 100 − NDF(%) − CP(%) − 粗脂肪(%) − 灰分(%)</div>
+      <div class="glossary-tip">💡 目安：乾物中18〜20%。牧草主体の設計でNFC18%前後の時に受胎率が高い（改良センター鳥取牧場）。配合飼料のNFCは約40%と高い。</div>
+    </div>
+
+    
+    <div class="glossary-item">
+      <div class="glossary-term">DM <span class="glossary-en">乾物 Dry Matter</span></div>
+      <div class="glossary-desc">飼料から水分を除いた純粋な固形成分のこと。栄養成分はすべてDM基準（%DM）で表示されるため、実際の給与量から水分を引いて計算する必要がある。たとえば水分75%のサイレージを4kg与えると、DM摂取量は1kgになる。牛の1日のDM摂取量には限界（体重の約1.3〜1.5%）があり、エネルギーや栄養の設計の基礎となる。</div>
+      <div class="glossary-formula">計算式: DM(kg) = 給与量(kg) × (1 − 水分(%) ÷ 100)</div>
+      <div class="glossary-tip">💡 繁殖和牛540kgの目安DM摂取量：維持期6.9kg、泌乳期9.9kg。水分の多い飼料（サイレージ等）は見た目より実質的な栄養量が少ないので注意。</div>
+    </div>
+
+<div class="glossary-item">
+      <div class="glossary-term">RDP <span class="glossary-en">ルーメン分解性タンパク質 Rumen Degradable Protein</span></div>
+      <div class="glossary-desc">ルーメン内の微生物によって分解・利用されるタンパク質。微生物タンパク質の合成に使われ、ルーメン微生物の増殖を支える。RDPが多すぎるとアンモニアとして排泄され無駄になるが、NFC（発酵性炭水化物）が十分あれば微生物がアンモニアをタンパク質に合成できる。</div>
+      <div class="glossary-tip">💡 RDP:NFC = 1:3 が理想比率。NFCが少ないとRDPが無駄になりアンモニア血症リスクも。</div>
+    </div>
+
+    
+    <div class="glossary-item">
+      <div class="glossary-term">RUP <span class="glossary-en">ルーメン非分解性タンパク質 Rumen Undegradable Protein</span></div>
+      <div class="glossary-desc">ルーメンを通過して小腸で直接消化・吸収されるタンパク質。「バイパスタンパク」とも呼ばれる。RDPとRUPを合わせるとCP（粗タンパク質）になる。高泌乳牛や増体期の子牛ではRUPの割合が重要だが、繁殖和牛では通常RDP＋NFCのバランスを重視すれば十分。</div>
+      <div class="glossary-formula">関係式: CP(%) = RDP(%) + RUP(%)</div>
+      <div class="glossary-tip">💡 繁殖和牛では一般的にRDP重視でOK。高価なバイパスタンパク飼料は泌乳牛・育成牛向け。</div>
+    </div>
+
+<div class="glossary-item">
+      <div class="glossary-term">NR <span class="glossary-en">栄養率 Nutritive Ratio</span></div>
+      <div class="glossary-desc">飼料中の炭水化物（非タンパク性成分）とタンパク質のバランスを示す指標。NRが低い（＝タンパク質が相対的に多い）と筋肉形成・産乳に有利。NRが高い（＝炭水化物が相対的に多い）と肥育・エネルギー蓄積に向く。繁殖牛では各ステージに応じた目安値がある。</div>
+      <div class="glossary-formula">計算式: NR = (TDN − CP) ÷ CP　　※TDN・CPともにg換算で計算</div>
+      <div class="glossary-tip">💡 目安：維持期5.0、分娩前4.7、泌乳期4.0。NRが低いほどタンパク質リッチ、高いほど炭水化物リッチ。</div>
+    </div>
+
+  </div>
+</div>
+
+
+
+<!-- 確認モーダル -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="padding-bottom:24px;">
+    <div class="modal-title">
+      <span id="confirm-modal-title">確認</span>
+    </div>
+    <p id="confirm-modal-msg" style="font-size:14px;margin-bottom:20px;line-height:1.6;"></p>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-outline" onclick="closeConfirmModal()" style="flex:1;">キャンセル</button>
+      <button class="btn btn-danger" id="confirm-modal-ok" style="flex:1;">削除する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 保存モーダル -->
+<div class="modal-overlay" id="save-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span>💾 計算結果を保存</span>
+      <button class="modal-close" onclick="closeSaveModal()">✕</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>農家名</label>
+      <input type="text" id="save-farmer" placeholder="例: 山田農場">
+    </div>
+    <div style="margin-bottom:16px;">
+      <label>メモ</label>
+      <textarea id="save-memo" placeholder="例: 分娩予定3/25、BCS3.0" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;min-height:80px;resize:vertical;font-family:inherit;"></textarea>
+    </div>
+    <button class="btn btn-accent" onclick="confirmSave()">保存する</button>
+  </div>
+</div>
+
+<!-- 履歴詳細モーダル -->
+<div class="modal-overlay" id="detail-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="detail-modal-title">計算結果詳細</span>
+      <div style="display:flex;gap:8px;align-items:center;"><button class="btn btn-outline btn-sm" id="detail-edit-btn" onclick="openEditHistory()" style="padding:6px 12px;">✏️ 編集</button><button class="modal-close" onclick="closeDetailModal()">✕</button></div>
+    </div>
+    <div id="detail-modal-content"></div>
+  </div>
+</div>
+
+
+<!-- 履歴編集モーダル -->
+<div class="modal-overlay" id="edit-history-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span>✏️ 農家名・メモを編集</span>
+      <button class="modal-close" onclick="closeEditHistoryModal()">✕</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>農家名</label>
+      <input type="text" id="edit-farmer" placeholder="例: 山田農場">
+    </div>
+    <div style="margin-bottom:16px;">
+      <label>メモ</label>
+      <textarea id="edit-memo" placeholder="例: 分娩予定3/25、BCS3.0" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;min-height:80px;resize:vertical;font-family:inherit;"></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="confirmEditHistory()">保存する</button>
+  </div>
+</div>
+
+<!-- 飼料追加・編集モーダル -->
+<div class="modal-overlay" id="feed-modal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modal-title-text">飼料を追加</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>カテゴリ <span class="required-star">*</span></label>
+      <select id="m-cat"><option value="配合飼料">配合飼料</option><option value="濃厚飼料">濃厚飼料</option><option value="副産物">副産物</option><option value="自給飼料">自給飼料</option><option value="購入粗飼料">購入粗飼料</option><option value="カスタム">カスタム</option></select>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>飼料名 <span class="required-star">*</span></label>
+      <input type="text" id="m-name" placeholder="例: オリジナルTMR">
+    </div>
+    <div class="input-grid" style="margin-bottom:10px;">
+      <div class="input-group"><label>CP(%DM) <span class="required-star">*</span></label><input type="number" id="m-cp" step="0.1" min="0"></div>
+      <div class="input-group"><label>TDN(%DM) <span class="required-star">*</span></label><input type="number" id="m-tdn" step="0.1" min="0"></div>
+      <div class="input-group"><label>粗脂肪(%DM)</label><input type="number" id="m-fat" step="0.1" min="0"></div>
+      <div class="input-group"><label>NDF(%DM)</label><input type="number" id="m-ndf" step="0.1" min="0"></div>
+      <div class="input-group"><label>ADF(%DM)</label><input type="number" id="m-adf" step="0.1" min="0"></div>
+      <div class="input-group"><label>粗灰分(%DM)</label><input type="number" id="m-ash" step="0.1" min="0"></div>
+      <div class="input-group"><label>NFC(%DM)</label><input type="number" id="m-nfc" step="0.1"></div>
+      <div class="input-group"><label>RDP(%DM)</label><input type="number" id="m-rdp" step="0.01" min="0"></div>
+      <div class="input-group"><label>Ca(%DM)</label><input type="number" id="m-ca" step="0.01" min="0"></div>
+      <div class="input-group"><label>P(%DM)</label><input type="number" id="m-p" step="0.01" min="0"></div>
+      <div class="input-group"><label>Mg(%DM)</label><input type="number" id="m-mg" step="0.01" min="0"></div>
+      <div class="input-group"><label>K(%DM)</label><input type="number" id="m-k" step="0.01" min="0"></div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <label>水分(%) <span class="required-star">*</span></label>
+      <input type="number" id="m-moisture" step="0.1" min="0" max="99">
+    </div>
+    <div style="font-size:11px;color:var(--text-sub);margin-bottom:14px;">※ <span class="required-star">*</span> 必須。NFC未入力時は自動計算（100−NDF−CP−脂肪−灰分）</div>
+    <button class="btn btn-primary" onclick="submitFeed()" id="modal-submit-btn">追加する</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_FEEDS = [
+  {cat:"配合飼料",name:"セレクトグロアー",cp:16.7,fat:2.2,cf:13.3,adf:null,ndf:null,ash:11.1,tdn:77.8,ca:0.7,p:0.4,mg:null,k:null,nfc:40.0,rdp:11.67,moisture:10.0},
+  {cat:"配合飼料",name:"Yグロアー",cp:17.2,fat:0.0,cf:16.7,adf:null,ndf:null,ash:11.1,tdn:80.6,ca:0.6,p:0.3,mg:null,k:null,nfc:40.0,rdp:12.06,moisture:10.0},
+  {cat:"配合飼料",name:"NOSANグレート",cp:15.6,fat:1.7,cf:11.1,adf:null,ndf:null,ash:11.1,tdn:77.8,ca:0.7,p:0.5,mg:null,k:null,nfc:40.0,rdp:10.89,moisture:10.0},
+  {cat:"配合飼料",name:"繁殖きづな",cp:17.8,fat:2.2,cf:16.7,adf:null,ndf:null,ash:11.1,tdn:76.7,ca:0.9,p:0.4,mg:null,k:null,nfc:40.0,rdp:12.44,moisture:10.0},
+  {cat:"配合飼料",name:"繁殖かーちゃん",cp:16.7,fat:2.2,cf:11.1,adf:null,ndf:null,ash:11.1,tdn:75.6,ca:0.9,p:0.7,mg:null,k:null,nfc:40.0,rdp:11.67,moisture:10.0},
+  {cat:"濃厚飼料",name:"大麦",cp:12.0,fat:2.4,cf:5.0,adf:6.7,ndf:22.7,ash:2.6,tdn:84.0,ca:0.1,p:0.4,mg:0.1,k:0.5,nfc:60.3,rdp:null,moisture:11.5},
+  {cat:"副産物",name:"大豆粕（標準）",cp:51.1,fat:2.2,cf:6.0,adf:9.6,ndf:15.5,ash:7.3,tdn:87.0,ca:0.4,p:0.7,mg:0.3,k:2.4,nfc:23.9,rdp:37.30,moisture:11.8},
+  {cat:"副産物",name:"ふすま（標準）",cp:18.1,fat:4.9,cf:10.9,adf:14.1,ndf:42.7,ash:5.9,tdn:72.3,ca:0.1,p:1.1,mg:0.5,k:1.3,nfc:28.4,rdp:14.35,moisture:13.2},
+  {cat:"副産物",name:"生米ぬか（標準）",cp:16.8,fat:21.0,cf:8.8,adf:11.7,ndf:28.3,ash:10.0,tdn:91.5,ca:0.0,p:2.3,mg:1.0,k:1.8,nfc:23.9,rdp:10.08,moisture:12.0},
+  {cat:"副産物",name:"ビール粕・乾（標準）",cp:25.5,fat:9.3,cf:15.1,adf:23.5,ndf:62.5,ash:4.1,tdn:71.5,ca:0.3,p:0.6,mg:0.2,k:0.0,nfc:-1.4,rdp:7.40,moisture:8.3},
+  {cat:"副産物",name:"アミノビーフ",cp:13.8,fat:3.7,cf:0.0,adf:18.2,ndf:64.5,ash:4.4,tdn:73.1,ca:0.3,p:0.6,mg:0.3,k:0.9,nfc:13.6,rdp:null,moisture:45.7},
+  {cat:"副産物",name:"ビール粕生202306",cp:27.3,fat:11.9,cf:null,adf:26.2,ndf:47.7,ash:4.3,tdn:71.0,ca:0.39,p:0.75,mg:0.25,k:0.05,nfc:8.9,rdp:7.92,moisture:67.27},
+  {cat:"自給飼料",name:"籾米サイレージ（山形大）",cp:5.2,fat:2.7,cf:10.0,adf:0.0,ndf:20.6,ash:5.4,tdn:77.7,ca:0,p:0,mg:0,k:0,nfc:66.1,rdp:null,moisture:32.4},
+  {cat:"自給飼料",name:"大島24イタリアン1番-1",cp:11.7,fat:2.9,cf:null,adf:40.3,ndf:60.3,ash:6.1,tdn:56.0,ca:0.4,p:0.32,mg:0.26,k:2.71,nfc:20.9,rdp:null,moisture:40.5},
+  {cat:"自給飼料",name:"大島24イタリアン1番-2",cp:8.8,fat:3.1,cf:null,adf:34.7,ndf:57.0,ash:7.4,tdn:61.0,ca:0.38,p:0.44,mg:0.25,k:3.63,nfc:24.4,rdp:null,moisture:48.7},
+  {cat:"自給飼料",name:"大島24イタリアン2番",cp:16.7,fat:2.6,cf:null,adf:37.2,ndf:60.9,ash:7.3,tdn:57.0,ca:0.32,p:0.49,mg:0.28,k:3.27,nfc:16.4,rdp:null,moisture:19.6},
+  {cat:"自給飼料",name:"リードカナリーS1番草",cp:8.1,fat:2.6,cf:0.0,adf:40.3,ndf:66.1,ash:0.0,tdn:55.5,ca:0.31,p:0.26,mg:0.16,k:2.69,nfc:0,rdp:null,moisture:26.1},
+  {cat:"自給飼料",name:"リードカナリーS3番草",cp:8.2,fat:2.6,cf:0.0,adf:43.5,ndf:72.9,ash:0.0,tdn:55.4,ca:0.20,p:0.35,mg:0.32,k:2.48,nfc:0,rdp:null,moisture:65.7},
+  {cat:"自給飼料",name:"稲わら（分析値1）",cp:6.9,fat:0.4,cf:38.4,adf:42.9,ndf:70.4,ash:0.0,tdn:49.5,ca:0.01,p:0.21,mg:0.19,k:2.36,nfc:22.3,rdp:4.62,moisture:11.0},
+  {cat:"自給飼料",name:"稲わら（分析値2）",cp:4.8,fat:1.4,cf:35.8,adf:40.0,ndf:67.8,ash:0.0,tdn:50.5,ca:0.01,p:0.19,mg:0.12,k:3.18,nfc:26.0,rdp:3.21,moisture:10.7},
+  {cat:"自給飼料",name:"稲わら（標準値）",cp:5.4,fat:2.1,cf:32.3,adf:39.2,ndf:63.1,ash:17.4,tdn:42.9,ca:0.34,p:0.16,mg:0.15,k:1.87,nfc:12.1,rdp:3.59,moisture:12.2},
+  {cat:"自給飼料",name:"稲わら（2022榊枝義二）",cp:3.6,fat:1.6,cf:null,adf:51.1,ndf:70.8,ash:18.8,tdn:46.0,ca:0.32,p:0.12,mg:0.21,k:1.57,nfc:7.1,rdp:2.41,moisture:17.5},
+  {cat:"自給飼料",name:"トウモロコシS（黄熟期・全国）",cp:8.0,fat:3.0,cf:22.7,adf:29.2,ndf:47.7,ash:6.1,tdn:66.3,ca:0.91,p:0.95,mg:0.49,k:6.25,nfc:35.2,rdp:null,moisture:73.6},
+  {cat:"自給飼料",name:"トウモロコシS（黄熟期・北海道）",cp:8.5,fat:3.1,cf:24.7,adf:31.7,ndf:51.0,ash:6.2,tdn:67.6,ca:0,p:0,mg:0,k:0,nfc:31.3,rdp:null,moisture:74.1},
+  {cat:"自給飼料",name:"トウモロコシS（黄熟期・東日本）",cp:8.5,fat:3.3,cf:23.5,adf:30.1,ndf:48.9,ash:6.6,tdn:68.0,ca:0,p:0,mg:0,k:0,nfc:32.7,rdp:null,moisture:72.8},
+  {cat:"自給飼料",name:"トウモロコシS（義二2022）",cp:12.4,fat:4.4,cf:0.0,adf:35.1,ndf:49.7,ash:7.5,tdn:65.6,ca:0.28,p:0.37,mg:0.14,k:2.01,nfc:26.0,rdp:null,moisture:78.7},
+  {cat:"自給飼料",name:"トウモロコシS（義二2022-2）",cp:8.6,fat:3.8,cf:null,adf:26.5,ndf:43.6,ash:4.8,tdn:64.0,ca:0.14,p:0.36,mg:0.13,k:1.65,nfc:39.3,rdp:null,moisture:74.8},
+  {cat:"自給飼料",name:"トウモロコシS（義二2023）",cp:9.2,fat:3.5,cf:null,adf:29.7,ndf:51.6,ash:5.0,tdn:64.0,ca:0.17,p:0.53,mg:0.23,k:1.72,nfc:32.1,rdp:6.99,moisture:75.6},
+  {cat:"自給飼料",name:"トウモロコシS（金徳2023）",cp:8.3,fat:3.1,cf:null,adf:26.0,ndf:44.6,ash:3.6,tdn:64.0,ca:0.15,p:0.33,mg:0.17,k:1.46,nfc:40.3,rdp:5.48,moisture:59.5},
+  {cat:"自給飼料",name:"イタリアン・オーチャード23・2番草",cp:13.1,fat:2.6,cf:null,adf:41.4,ndf:66.9,ash:8.8,tdn:55.0,ca:0.24,p:0.51,mg:0.18,k:4.08,nfc:12.2,rdp:null,moisture:16.9},
+  {cat:"自給飼料",name:"オーチャードイタリアンS（熊谷定信2022）",cp:19.4,fat:3.9,cf:0.0,adf:32.5,ndf:46.8,ash:10.7,tdn:60.8,ca:0.61,p:0.43,mg:0.28,k:2.17,nfc:19.2,rdp:null,moisture:42.5},
+  {cat:"自給飼料",name:"イタリアンS2番草（熊谷定信2022）",cp:14.3,fat:3.5,cf:null,adf:36.4,ndf:60.4,ash:10.9,tdn:55.0,ca:0.25,p:0.51,mg:0.24,k:3.78,nfc:14.5,rdp:null,moisture:19.2},
+  {cat:"自給飼料",name:"オーチャード(石井利行2023)",cp:9.7,fat:2.2,cf:null,adf:37.3,ndf:57.4,ash:8.7,tdn:58.0,ca:0.56,p:0.35,mg:0.21,k:2.85,nfc:23.2,rdp:null,moisture:20.7},
+  {cat:"自給飼料",name:"オーチャードS1番草・出穂期（標準）",cp:13.8,fat:4.4,cf:31.0,adf:36.3,ndf:61.5,ash:9.4,tdn:61.3,ca:0,p:0,mg:0,k:0,nfc:10.9,rdp:null,moisture:58.7},
+  {cat:"自給飼料",name:"イタリアンS1番草・出穂期（標準）",cp:12.5,fat:4.6,cf:30.7,adf:36.2,ndf:61.1,ash:10.6,tdn:66.9,ca:0,p:0,mg:0,k:0,nfc:11.2,rdp:null,moisture:67.1},
+  {cat:"自給飼料",name:"イネWCS（黄塾期・標準）",cp:5.8,fat:2.4,cf:26,adf:31.1,ndf:48.3,ash:14.6,tdn:54,ca:0.23,p:0.19,mg:0.11,k:1.2,nfc:28.9,rdp:3.60,moisture:61},
+  {cat:"自給飼料",name:"オーチャード1番(間野目政俊2022)",cp:10.6,fat:3.0,cf:null,adf:44.7,ndf:69.0,ash:7.3,tdn:53.0,ca:0.2,p:0.34,mg:0.14,k:3.19,nfc:10.5,rdp:null,moisture:47.0},
+  {cat:"自給飼料",name:"イタリアン１番(間野目政俊2022)",cp:11.1,fat:2.5,cf:null,adf:40.1,ndf:61.5,ash:8.8,tdn:53.0,ca:0.31,p:0.4,mg:0.19,k:2.83,nfc:17.2,rdp:null,moisture:25.5},
+  {cat:"自給飼料",name:"イタリアン1番草出穂期",cp:11.3,fat:2.7,cf:28.5,adf:39.2,ndf:64.2,ash:9.7,tdn:62.2,ca:0.45,p:0.28,mg:null,k:null,nfc:null,rdp:null,moisture:14.2},
+  {cat:"自給飼料",name:"イタリアン1番2025薄井",cp:5.2,fat:0.9,cf:null,adf:41.7,ndf:63.3,ash:6.9,tdn:57.0,ca:0.31,p:0.25,mg:0.14,k:1.96,nfc:24.2,rdp:3.85,moisture:17.4},
+  {cat:"自給飼料",name:"オーチャード1番2025薄井",cp:11.4,fat:1.7,cf:null,adf:38.2,ndf:50.5,ash:10.6,tdn:57.0,ca:0.64,p:0.43,mg:0.31,k:4.07,nfc:26.0,rdp:8.32,moisture:21.76},
+  {cat:"購入粗飼料",name:"輸入チモシー（分析値1）",cp:7.0,fat:1.3,cf:36.9,adf:41.4,ndf:69.0,ash:0,tdn:51.7,ca:0.69,p:0.19,mg:0.25,k:0.80,nfc:13.3,rdp:4.70,moisture:7.23},
+  {cat:"購入粗飼料",name:"輸入チモシー（分析値2）",cp:8.6,fat:2.0,cf:37.6,adf:41.8,ndf:69.2,ash:null,tdn:54.3,ca:0.34,p:0.21,mg:0.17,k:1.52,nfc:11.8,rdp:5.73,moisture:6.64},
+  {cat:"購入粗飼料",name:"輸入チモシー（分析値3）",cp:3.9,fat:1.3,cf:41.8,adf:47.3,ndf:79.1,ash:null,tdn:55.0,ca:0.12,p:0.09,mg:0.11,k:0.18,nfc:13.0,rdp:2.59,moisture:7.02},
+  {cat:"購入粗飼料",name:"輸入チモシー（2023.5）",cp:5.8,fat:1.4,cf:null,adf:6,ndf:66.4,ash:4.4,tdn:57,ca:0.2,p:0.18,mg:0.13,k:1.5,nfc:22,rdp:3.86,moisture:11.33},
+  {cat:"購入粗飼料",name:"輸入チモシー（2023.6）",cp:11.5,fat:2.6,cf:null,adf:35.2,ndf:61.8,ash:6.6,tdn:58,ca:0.39,p:0.24,mg:0.24,k:1.51,nfc:20.3,rdp:7.66,moisture:11.74},
+  {cat:"購入粗飼料",name:"輸入チモシー（32%≦CF≦37%）",cp:7.5,fat:2.1,cf:34.3,adf:37.9,ndf:66.7,ash:null,tdn:54.4,ca:0.35,p:0.20,mg:0.13,k:1.83,nfc:16.9,rdp:5.02,moisture:11.1},
+  {cat:"購入粗飼料",name:"北海道産乾草（分析値1）",cp:10.1,fat:0.9,cf:37.9,adf:44.6,ndf:72.9,ash:null,tdn:51.8,ca:0.85,p:0.23,mg:0.30,k:0.62,nfc:9.3,rdp:6.88,moisture:11.28},
+  {cat:"購入粗飼料",name:"北海道産乾草（分析値2）",cp:9.1,fat:1.4,cf:41.7,adf:46.0,ndf:73.4,ash:null,tdn:46.6,ca:0.25,p:0.23,mg:0.19,k:1.0,nfc:5.1,rdp:6.16,moisture:14.46},
+  {cat:"購入粗飼料",name:"北海道産乾草（202306義二）",cp:11,fat:1.7,cf:null,adf:40.1,ndf:67.3,ash:5.4,tdn:56,ca:0.26,p:0.26,mg:0.22,k:1.48,nfc:17.7,rdp:7.48,moisture:14.42},
+  {cat:"購入粗飼料",name:"北海道産乾草（平均値）",cp:10.1,fat:1.3,cf:39.8,adf:43.6,ndf:71.2,ash:5.4,tdn:51.5,ca:0.45,p:0.24,mg:0.24,k:1.03,nfc:10.7,rdp:6.84,moisture:13.39},
+  {cat:"購入粗飼料",name:"アルファルファ(17<CP<20)",cp:18.5,fat:1.9,cf:29.3,adf:34.0,ndf:44.1,ash:null,tdn:56.8,ca:0,p:0,mg:0,k:0,nfc:31.0,rdp:12.97,moisture:12.0},
+  {cat:"購入粗飼料",name:"輸入オーツヘイ2023.06",cp:9.8,fat:2.9,cf:null,adf:28.9,ndf:54,ash:3.8,tdn:65,ca:0.2,p:0.19,mg:0.19,k:1.43,nfc:28.9,rdp:7.15,moisture:17.43},
+  {cat:"購入粗飼料",name:"輸入ライグラス202306",cp:5.8,fat:1.6,cf:null,adf:39.5,ndf:68.2,ash:4.6,tdn:58,ca:0.4,p:0.17,mg:0.15,k:1.51,nfc:20.3,rdp:3.89,moisture:12.01},
+  {cat:"購入粗飼料",name:"輸入オーツヘイ30CF35標準値",cp:6.4,fat:1.7,cf:37.3,adf:39.4,ndf:61,ash:7.2,tdn:52.8,ca:0.22,p:0.17,mg:0.14,k:1.52,nfc:23.7,rdp:4.61,moisture:12.0},
+  {cat:"購入粗飼料",name:"ヘイキューブ普及品",cp:16.5,fat:2.9,cf:30,adf:36.9,ndf:45.6,ash:12.9,tdn:55.2,ca:1.66,p:0.25,mg:0.35,k:2.5,nfc:22.1,rdp:11.55,moisture:10.8},
+];
+
+const REQUIREMENTS = {
+  pre:   {cp:782,  tdn:4.44,dm:7.93,ca:30.6,p:21.8,fat_max:5,cp_pct:12,nfc_range:"18〜20",nr:4.7},
+  post0: {cp:1125.8,tdn:5.62,dm:9.93,ca:31.6,p:24.4,fat_max:5,cp_pct:12,nfc_range:"20",nr:4.0},
+  post90:{cp:931.8,tdn:4.90,dm:8.93,ca:26.6,p:22.2,fat_max:5,cp_pct:12,nfc_range:"20",nr:4.0},
+  maint: {cp:543.8,tdn:3.46,dm:6.93,ca:16.6,p:17.8,fat_max:5,cp_pct:12,nfc_range:"18〜20",nr:5.0},
+};
+const STAGE_NAMES = {pre:"分娩60日前",post0:"分娩後0〜90日(泌乳6kg)",post90:"分娩後90日〜(泌乳4kg)",maint:"維持期"};
+
+function loadFeeds() {
+  const custom = JSON.parse(localStorage.getItem('custom_feeds')||'[]');
+  const deleted = JSON.parse(localStorage.getItem('deleted_feeds')||'[]');
+  return [...DEFAULT_FEEDS.filter(f=>!deleted.includes(f.name)),...custom];
+}
+function saveCustomFeed(feed) {
+  const c=JSON.parse(localStorage.getItem('custom_feeds')||'[]'); c.push(feed);
+  localStorage.setItem('custom_feeds',JSON.stringify(c));
+}
+function deleteFeed(name,isCustom) {
+  if(isCustom){let c=JSON.parse(localStorage.getItem('custom_feeds')||'[]');c=c.filter(f=>f.name!==name);localStorage.setItem('custom_feeds',JSON.stringify(c));}
+  else{const d=JSON.parse(localStorage.getItem('deleted_feeds')||'[]');if(!d.includes(name))d.push(name);localStorage.setItem('deleted_feeds',JSON.stringify(d));}
+}
+function isCustomFeed(name){return JSON.parse(localStorage.getItem('custom_feeds')||'[]').some(f=>f.name===name);}
+
+let feedRowCount=0;
+function getFeedOptions(){
+  const feeds=loadFeeds(); const cats=[...new Set(feeds.map(f=>f.cat))];
+  let h='<option value="">-- 飼料を選択 --</option>';
+  cats.forEach(cat=>{h+=`<optgroup label="${cat}">`;feeds.filter(f=>f.cat===cat).forEach(f=>{h+=`<option value="${f.name}">${f.name}</option>`;});h+='</optgroup>';});
+  return h;
+}
+function addFeedRow(name='',amount=''){
+  feedRowCount++;const id=feedRowCount;
+  const div=document.createElement('div');div.className='feed-row';div.id=`feed-row-${id}`;
+  div.innerHTML=`<select id="feed-name-${id}">${getFeedOptions()}</select><input type="number" id="feed-amt-${id}" placeholder="kg" min="0" step="0.1" value="${amount}"><button class="del-btn" onclick="delFeedRow(${id})">✕</button>`;
+  document.getElementById('feed-rows').appendChild(div);
+  if(name)document.getElementById(`feed-name-${id}`).value=name;
+}
+function delFeedRow(id){document.getElementById(`feed-row-${id}`).remove();}
+function onStageChange(){
+  const stage=document.getElementById('stage-select').value; const req=REQUIREMENTS[stage];
+  document.getElementById('stage-req-info').innerHTML=`要求量: CP ${req.cp}g / TDN ${req.tdn}kg / DM ${req.dm}kg / Ca ${req.ca}g / P ${req.p}g`;
+}
+function getCurrentFeedRows(){
+  const feeds=loadFeeds(); const rows=[];
+  document.querySelectorAll('[id^="feed-row-"]').forEach(row=>{
+    const id=row.id.replace('feed-row-','');
+    const name=document.getElementById(`feed-name-${id}`).value;
+    const amt=parseFloat(document.getElementById(`feed-amt-${id}`).value)||0;
+    if(name&&amt>0){const feed=feeds.find(f=>f.name===name);if(feed)rows.push({feed,amount:amt});}
+  });
+  return rows;
+}
+
+function calculate(){
+  const stage=document.getElementById('stage-select').value; const req=REQUIREMENTS[stage];
+  const rows=getCurrentFeedRows();
+  if(rows.length===0){showToast('飼料を入力してください');return;}
+  let totalDM=0,totalCP=0,totalTDN=0,totalCa=0,totalP=0,totalFat=0,totalNFC=0,totalRDP=0;
+  let rdpAvailable=true;
+  rows.forEach(({feed,amount})=>{
+    const dm=amount*(1-feed.moisture/100);
+    totalDM+=dm; totalCP+=dm*feed.cp/100*1000; totalTDN+=dm*feed.tdn/100;
+    totalCa+=dm*(feed.ca||0)/100*1000; totalP+=dm*(feed.p||0)/100*1000;
+    totalFat+=dm*(feed.fat||0)/100;
+    if(feed.nfc!=null)totalNFC+=dm*feed.nfc/100;
+    if(feed.rdp!=null)totalRDP+=dm*feed.rdp/100*1000; else rdpAvailable=false;
+  });
+  const fatPct=totalDM>0?totalFat/totalDM*100:0;
+  const cpPct=totalDM>0?totalCP/totalDM/10:0;
+  const nfcPct=totalDM>0?totalNFC/totalDM*100:0;
+  // NR = (TDN(g) - CP(g)) / CP(g)
+  const tdnG=totalTDN*1000;
+  const nr=totalCP>0?(tdnG-totalCP)/totalCP:0;
+  // RDP:NFC 比率
+  const rdpNfcRatio=totalNFC>0&&rdpAvailable?totalRDP/(totalNFC*1000):null;
+
+  const pctCP=totalCP/req.cp*100; const pctTDN=totalTDN/req.tdn*100;
+  const pctDM=totalDM/req.dm*100; const pctCa=totalCa/req.ca*100; const pctP=totalP/req.p*100;
+  function sc(pct){return(pct>=90&&pct<=120)?'ok':(((pct>=75&&pct<90)||(pct>120&&pct<=140)))?'warn':'ng';}
+  function badge(pct){const s=sc(pct);return`<span class="badge badge-${s}">${s==='ok'?'✓ 適正':s==='warn'?'△ 注意':'✗ 不足/超過'}</span>`;}
+  function bar(pct){const w=Math.min(pct,150);const c=sc(pct);const col=c==='ok'?'var(--ok)':c==='warn'?'var(--warn)':'var(--ng)';return`<div class="pct-bar"><div class="pct-bar-fill" style="width:${w/1.5}%;background:${col}"></div></div>`;}
+  const items=[
+    {label:'CP',value:`${Math.round(totalCP)}g`,req:`要求: ${req.cp}g`,pct:pctCP},
+    {label:'TDN',value:`${totalTDN.toFixed(2)}kg`,req:`要求: ${req.tdn}kg`,pct:pctTDN},
+    {label:'DM',value:`${totalDM.toFixed(2)}kg`,req:`要求: ${req.dm}kg`,pct:pctDM},
+    {label:'Ca',value:`${Math.round(totalCa)}g`,req:`要求: ${req.ca}g`,pct:pctCa},
+    {label:'P',value:`${Math.round(totalP)}g`,req:`要求: ${req.p}g`,pct:pctP},
+  ];
+  let rHTML='<div class="result-grid">';
+  items.forEach(i=>{rHTML+=`<div class="result-item ${sc(i.pct)}"><div class="rlabel">${i.label}</div><div class="value">${i.value}</div><div class="req">${i.req}</div><div class="req">${Math.round(i.pct)}% ${badge(i.pct)}</div>${bar(i.pct)}</div>`;});
+  rHTML+='</div>';
+  document.getElementById('result-content').innerHTML=rHTML;
+
+  // RDP:NFC 判定
+  let rdpNfcHtml='';
+  if(rdpNfcRatio!==null){
+    // 目標は1:3 = 0.333
+    const ratio=rdpNfcRatio;
+    const targetRatio=1/3;
+    const rdpOk=ratio>=0.28&&ratio<=0.40;
+    const ratioDisplay=`1 : ${(1/ratio).toFixed(1)}`;
+    const rdpBadge=rdpOk?'<span class="badge badge-ok">✓ 適正</span>':ratio>0.40?'<span class="badge badge-ng">✗ RDP過剰</span>':'<span class="badge badge-warn">△ RDP不足</span>';
+    rdpNfcHtml=`<tr><td>RDP : NFC</td><td>${ratioDisplay}</td><td>${rdpBadge} 目標 1:3</td></tr>`;
+  } else {
+    rdpNfcHtml=`<tr><td>RDP : NFC</td><td>-</td><td><span class="badge badge-info">RDP未入力の飼料あり</span></td></tr>`;
+  }
+
+  // NR判定
+  const nrOk=Math.abs(nr-req.nr)<=0.5;
+  const nrHigh=nr>req.nr+0.5; const nrLow=nr<req.nr-0.5;
+  const nrBadge=nrOk?'<span class="badge badge-ok">✓ 適正</span>':nrHigh?'<span class="badge badge-warn">△ 炭水化物多め</span>':'<span class="badge badge-warn">△ タンパク多め</span>';
+
+  document.getElementById('result-detail').innerHTML=`<table class="full-result-table">
+    <tr><th>指標</th><th>値</th><th>判定</th></tr>
+    <tr><td>粗脂肪%DM</td><td>${fatPct.toFixed(1)}%</td><td>${fatPct<=req.fat_max?'<span class="badge badge-ok">✓ <5%</span>':'<span class="badge badge-ng">✗ 超過</span>'}</td></tr>
+    <tr><td>CP%DM</td><td>${cpPct.toFixed(1)}%</td><td>${cpPct>=req.cp_pct?'<span class="badge badge-ok">✓ ≥'+req.cp_pct+'%</span>':'<span class="badge badge-warn">△ <'+req.cp_pct+'%</span>'}</td></tr>
+    <tr><td>NFC%DM</td><td>${nfcPct.toFixed(1)}%</td><td>目安: ${req.nfc_range}%</td></tr>
+    <tr><td>NR　<span style="font-size:10px;color:var(--text-sub)">(TDN-CP)/CP</span></td><td>${nr.toFixed(1)}</td><td>${nrBadge} 目安 ${req.nr}</td></tr>
+    ${rdpNfcHtml}
+  </table>`;
+
+  let notes='';
+  if(fatPct>5)notes+='<div class="note warn">⚠️ 脂肪が5%DM超。生米ぬかの配合率に注意。</div>';
+  if(nfcPct>0&&nfcPct<15)notes+='<div class="note warn">⚠️ NFCが低め。受胎率向上には18〜20%が目安。</div>';
+  if(nfcPct>25)notes+='<div class="note warn">⚠️ NFCが高め。ルーメンアシドーシスに注意。</div>';
+  if(rdpNfcRatio!==null&&rdpNfcRatio>0.40)notes+='<div class="note warn">⚠️ RDPがNFCに対して多すぎます。アンモニア産生過多のリスクあり。NFCを増やすか、RDPの低い飼料に変更を検討。</div>';
+  document.getElementById('notes-area').innerHTML=notes;
+  document.getElementById('result-area').style.display='block';
+  document.getElementById('result-area').scrollIntoView({behavior:'smooth'});
+  window._lastResult={
+    stage,stageName:STAGE_NAMES[stage],
+    feeds:rows.map(r=>({name:r.feed.name,amount:r.amount})),
+    cp:Math.round(totalCP),tdn:parseFloat(totalTDN.toFixed(2)),
+    dm:parseFloat(totalDM.toFixed(2)),ca:Math.round(totalCa),p:Math.round(totalP),
+    pctCP:Math.round(pctCP),pctTDN:Math.round(pctTDN),pctDM:Math.round(pctDM),
+    fatPct:parseFloat(fatPct.toFixed(1)),nfcPct:parseFloat(nfcPct.toFixed(1)),nr:parseFloat(nr.toFixed(1)),
+    rdpNfc:rdpNfcRatio?`1:${(1/rdpNfcRatio).toFixed(1)}`:'-'
+  };
+}
+
+function openSaveModal(){
+  if(!window._lastResult){showToast('先に計算してください');return;}
+  document.getElementById('save-farmer').value='';
+  document.getElementById('save-memo').value='';
+  document.getElementById('save-modal').classList.add('open');
+}
+function closeSaveModal(){document.getElementById('save-modal').classList.remove('open');}
+function confirmSave(){
+  if(!window._lastResult)return;
+  const farmer=document.getElementById('save-farmer').value.trim();
+  const memo=document.getElementById('save-memo').value.trim();
+  const h=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  h.unshift({...window._lastResult, farmer, memo, date:new Date().toLocaleString('ja-JP')});
+  if(h.length>50)h.pop();
+  localStorage.setItem('cattle_history',JSON.stringify(h));
+  closeSaveModal();
+  showToast('💾 保存しました！');
+}
+function saveResult(){openSaveModal();}
+function clearCalc(){
+  document.getElementById('feed-rows').innerHTML='';feedRowCount=0;
+  document.getElementById('result-area').style.display='none';document.getElementById('improvement-area').innerHTML='';addFeedRow();
+}
+
+function renderHistory(){
+  const history=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  const container=document.getElementById('history-list');
+  if(history.length===0){container.innerHTML='<div class="empty-state"><div class="icon">📋</div><p>まだ保存された計算結果はありません</p></div>';return;}
+  container.innerHTML=history.map((h,i)=>{
+    const fl=h.feeds.map(f=>`${f.name} ${f.amount}kg`).join('、');
+    const farmerBadge=h.farmer?`<span class="badge badge-custom" style="font-size:12px;">🏠 ${h.farmer}</span>`:'';
+    const memoLine=h.memo?`<div style="font-size:12px;color:#795548;background:#fff8e1;border-radius:6px;padding:5px 8px;margin-bottom:6px;">📝 ${h.memo}</div>`:'';
+    return`<div class="history-item" style="cursor:pointer;" onclick="showHistoryDetail(${i})">
+      <div class="history-header">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span class="history-stage">${h.stageName}</span>
+          ${farmerBadge}
+        </div>
+        <div style="display:flex;gap:6px;align-items:flex-start">
+          <span class="history-date">${h.date}</span>
+          <button class="btn btn-danger btn-sm" class="btn btn-danger btn-sm hist-del-btn" data-idx="${i}" onclick="event.stopPropagation();histDeleteClick(event)">削除</button>
+        </div>
+      </div>
+      ${memoLine}
+      <div class="history-feeds">${fl}</div>
+      <div class="mini-results">
+        <span class="mini-result">CP ${h.cp}g (${h.pctCP}%)</span>
+        <span class="mini-result">TDN ${h.tdn}kg (${h.pctTDN}%)</span>
+        <span class="mini-result">DM ${h.dm}kg</span>
+        <span class="mini-result">Ca ${h.ca}g</span>
+        <span class="mini-result">P ${h.p}g</span>
+        <span class="mini-result">NFC ${h.nfcPct}%</span>
+        <span class="mini-result">NR ${h.nr}</span>
+        <span class="mini-result">RDP:NFC ${h.rdpNfc||'-'}</span>
+      </div>
+      <div style="text-align:right;margin-top:6px;font-size:11px;color:var(--text-sub);">タップで詳細・改善案を表示 ▶</div>
+    </div>`;
+  }).join('');
+}
+function deleteHistory(index){
+  const history=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  const h=history[index];
+  const label=h?(h.farmer?`「${h.farmer}」の`:'')+'計算結果':'この計算結果';
+  showConfirm(`${label}を削除しますか？`, ()=>{
+    const hist=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+    hist.splice(index,1);
+    localStorage.setItem('cattle_history',JSON.stringify(hist));
+    renderHistory();
+    showToast('削除しました');
+  });
+}
+function clearAllHistory(){
+  showConfirm('保存済みの全履歴を削除しますか？', ()=>{
+    localStorage.removeItem('cattle_history');renderHistory();showToast('全削除しました');
+  });
+}
+
+function renderMaster(){
+  const filter=document.getElementById('master-search').value;
+  const feeds=loadFeeds();
+  const list=filter?feeds.filter(f=>f.name.includes(filter)||f.cat.includes(filter)):feeds;
+  const cats=[...new Set(list.map(f=>f.cat))];
+  const customNames=JSON.parse(localStorage.getItem('custom_feeds')||'[]').map(f=>f.name);
+  let html='';
+  if(list.length===0){html='<div class="empty-state"><div class="icon">🔍</div><p>該当する飼料が見つかりません</p></div>';}
+  cats.forEach(cat=>{
+    const cf=list.filter(f=>f.cat===cat);
+    html+=`<div class="section-label"><span>${cat} (${cf.length}件)</span></div>`;
+    cf.forEach((f,i)=>{
+      const cu=customNames.includes(f.name);
+      const idx=list.indexOf(f);
+      html+=`<div class="master-feed-item">
+        <div class="master-feed-header">
+          <div class="master-feed-name">${f.name} ${cu?'<span class="badge badge-custom">追加</span>':''}</div>
+          <div class="master-feed-actions">
+            <button class="btn btn-outline btn-sm master-edit-btn" data-idx="${idx}">編集</button>
+            <button class="btn btn-danger btn-sm master-del-btn" data-idx="${idx}" data-custom="${cu}">削除</button>
+          </div>
+        </div>
+        <div class="master-grid">
+          <div><span>CP</span> ${f.cp}%</div><div><span>TDN</span> ${f.tdn}%</div>
+          <div><span>NDF</span> ${f.ndf??'-'}%</div><div><span>NFC</span> ${f.nfc??'-'}%</div>
+          <div><span>Ca</span> ${f.ca??'-'}%</div><div><span>P</span> ${f.p??'-'}%</div>
+          <div><span>脂肪</span> ${f.fat??'-'}%</div><div><span>水分</span> ${f.moisture}%</div>
+        </div>
+      </div>`;
+    });
+  });
+  document.getElementById('master-list').innerHTML=html;
+
+  // イベント委任でボタン処理（onclick属性を使わない）
+  const ml = document.getElementById('master-list');
+  const newMl = ml.cloneNode(true);
+  ml.parentNode.replaceChild(newMl, ml);
+  newMl.addEventListener('click', function(e){
+    const editBtn = e.target.closest('.master-edit-btn');
+    const delBtn  = e.target.closest('.master-del-btn');
+    if(editBtn){
+      const feeds2=loadFeeds();
+      const f=feeds2[parseInt(editBtn.dataset.idx)];
+      if(f) openEditModal(f.name);
+    }
+    if(delBtn){
+      const feeds2=loadFeeds();
+      const f=feeds2[parseInt(delBtn.dataset.idx)];
+      const isCustom=delBtn.dataset.custom==='true';
+      if(f) showConfirm(`「${f.name}」を削除しますか？`, ()=>{
+        deleteFeed(f.name,isCustom);renderMaster();showToast(`「${f.name}」を削除しました`);
+      });
+    }
+  });
+}
+
+function confirmDeleteFeed(name,isCustom){
+  showConfirm(`「${name}」を削除しますか？`, ()=>{
+    deleteFeed(name,isCustom);renderMaster();showToast(`「${name}」を削除しました`);
+  });
+}
+
+let _editingName=null;
+function openAddModal(){
+  _editingName=null;
+  document.getElementById('modal-title-text').textContent='飼料を追加';
+  document.getElementById('modal-submit-btn').textContent='追加する';
+  ['cat','name','cp','tdn','fat','ndf','adf','ash','nfc','rdp','ca','p','mg','k','moisture'].forEach(id=>{
+    const el=document.getElementById('m-'+id);
+    if(el.tagName==='SELECT')el.value='配合飼料';else el.value='';
+  });
+  document.getElementById('feed-modal').classList.add('open');
+}
+function openEditModal(name){
+  const feeds=loadFeeds(); const f=feeds.find(x=>x.name===name); if(!f)return;
+  _editingName=name;
+  document.getElementById('modal-title-text').textContent='飼料を編集';
+  document.getElementById('modal-submit-btn').textContent='更新する';
+  document.getElementById('m-cat').value=f.cat;
+  document.getElementById('m-name').value=f.name;
+  ['cp','tdn','fat','ndf','adf','ash','nfc','rdp','ca','p','mg','k','moisture'].forEach(k=>{
+    document.getElementById('m-'+k).value=f[k]??'';
+  });
+  document.getElementById('feed-modal').classList.add('open');
+}
+function closeModal(){document.getElementById('feed-modal').classList.remove('open');}
+function n(id){const v=document.getElementById('m-'+id).value;return v===''?null:parseFloat(v);}
+function submitFeed(){
+  const name=document.getElementById('m-name').value.trim();
+  const cat=document.getElementById('m-cat').value;
+  const cp=n('cp'),tdn=n('tdn'),moisture=n('moisture');
+  if(!name){showToast('飼料名を入力してください');return;}
+  if(cp===null||tdn===null||moisture===null){showToast('CP・TDN・水分は必須です');return;}
+  const fat=n('fat')??0,ndf=n('ndf'),ash=n('ash')??0;
+  let nfc=n('nfc');
+  if(nfc===null&&ndf!==null)nfc=parseFloat((100-ndf-cp-fat-ash).toFixed(2));
+  const feed={cat,name,cp,fat,cf:null,adf:n('adf'),ndf,ash,tdn,ca:n('ca')??0,p:n('p')??0,mg:n('mg'),k:n('k'),nfc,rdp:n('rdp'),moisture,custom:true};
+  if(_editingName){
+    deleteFeed(_editingName,isCustomFeed(_editingName));
+  } else {
+    if(loadFeeds().find(f=>f.name===name)){showToast('同じ名前の飼料が既に存在します');return;}
+  }
+  saveCustomFeed(feed);closeModal();renderMaster();
+  showToast(_editingName?`「${name}」を更新しました`:`「${name}」を追加しました`);
+}
+
+function showTab(tab,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(btn)btn.classList.add('active');
+  if(tab==='history')renderHistory();
+  if(tab==='master')renderMaster();
+}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+onStageChange();addFeedRow();
+
+
+function showConfirm(msg, onOk){
+  document.getElementById('confirm-modal-msg').textContent = msg;
+  document.getElementById('confirm-modal-ok').onclick = ()=>{ closeConfirmModal(); onOk(); };
+  document.getElementById('confirm-modal').classList.add('open');
+}
+function closeConfirmModal(){
+  document.getElementById('confirm-modal').classList.remove('open');
+}
+
+
+function histDeleteClick(e){
+  e.stopPropagation();
+  const index=parseInt(e.currentTarget.dataset.idx);
+  const history=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  const h=history[index];
+  const label=h?(h.farmer?`「${h.farmer}」の`:'')+'計算結果':'この計算結果';
+  showConfirm(`${label}を削除しますか？`, ()=>{
+    const hist=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+    hist.splice(index,1);
+    localStorage.setItem('cattle_history',JSON.stringify(hist));
+    renderHistory();
+    showToast('削除しました');
+  });
+}
+
+
+let _editingHistoryIndex = null;
+
+function openEditHistory(){
+  if(_editingHistoryIndex === null) return;
+  const history = JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  const h = history[_editingHistoryIndex];
+  if(!h) return;
+  document.getElementById('edit-farmer').value = h.farmer || '';
+  document.getElementById('edit-memo').value   = h.memo   || '';
+  document.getElementById('edit-history-modal').classList.add('open');
+}
+function closeEditHistoryModal(){
+  document.getElementById('edit-history-modal').classList.remove('open');
+}
+function confirmEditHistory(){
+  if(_editingHistoryIndex === null) return;
+  const history = JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  if(!history[_editingHistoryIndex]) return;
+  history[_editingHistoryIndex].farmer = document.getElementById('edit-farmer').value.trim();
+  history[_editingHistoryIndex].memo   = document.getElementById('edit-memo').value.trim();
+  localStorage.setItem('cattle_history', JSON.stringify(history));
+  closeEditHistoryModal();
+  showToast('✏️ 更新しました');
+  // 詳細モーダルの表示も更新
+  showHistoryDetail(_editingHistoryIndex);
+  renderHistory();
+}
+
+function closeDetailModal(){document.getElementById('detail-modal').classList.remove('open');}
+
+function showHistoryDetail(index){
+  _editingHistoryIndex = index;
+  const history=JSON.parse(localStorage.getItem('cattle_history')||'[]');
+  const h=history[index];
+  if(!h)return;
+
+  const req=REQUIREMENTS[h.stage];
+  function sc(p){return p>=90&&p<=120?'ok':((p>=75&&p<90)||(p>120&&p<=140))?'warn':'ng';}
+  function badge(p){const s=sc(p);return`<span class="badge badge-${s}">${s==='ok'?'✓ 適正':s==='warn'?'△ 注意':'✗ 不足/超過'}</span>`;}
+  function bar(pct){const w=Math.min(pct,150);const c=sc(pct);const col=c==='ok'?'var(--ok)':c==='warn'?'var(--warn)':'var(--ng)';return`<div class="pct-bar"><div class="pct-bar-fill" style="width:${w/1.5}%;background:${col}"></div></div>`;}
+
+  const titleEl=document.getElementById('detail-modal-title');
+  titleEl.textContent=(h.farmer?`🏠 ${h.farmer} ／ `:'') + h.stageName;
+
+  const farmerLine=h.farmer?`<div style="font-size:13px;font-weight:700;margin-bottom:6px;">🏠 ${h.farmer}</div>`:'';
+  const memoLine=h.memo?`<div style="font-size:12px;background:#fff8e1;color:#795548;border-radius:6px;padding:6px 10px;margin-bottom:10px;">📝 ${h.memo}</div>`:'';
+  const dateLine=`<div style="font-size:11px;color:var(--text-sub);margin-bottom:12px;">📅 ${h.date}</div>`;
+
+  // 給与飼料リスト
+  const feedListHTML=`<div class="card-title" style="font-size:12px;margin-bottom:6px;">🌾 給与飼料</div>`+
+    h.feeds.map(f=>`<div style="display:flex;justify-content:space-between;font-size:13px;padding:5px 0;border-bottom:1px solid #f5f5f5;">
+      <span>${f.name}</span><span style="font-weight:700;">${f.amount}kg</span>
+    </div>`).join('');
+
+  // 計算結果グリッド
+  const items=[
+    {label:'CP',value:`${h.cp}g`,req:`要求: ${req.cp}g`,pct:h.pctCP},
+    {label:'TDN',value:`${h.tdn}kg`,req:`要求: ${req.tdn}kg`,pct:h.pctTDN},
+    {label:'DM',value:`${h.dm}kg`,req:`要求: ${req.dm}kg`,pct:h.pctDM},
+    {label:'Ca',value:`${h.ca}g`,req:`要求: ${req.ca}g`,pct:Math.round(h.ca/req.ca*100)},
+    {label:'P',value:`${h.p}g`,req:`要求: ${req.p}g`,pct:Math.round(h.p/req.p*100)},
+  ];
+  let rHTML='<div class="result-grid" style="margin-bottom:12px;">';
+  items.forEach(item=>{rHTML+=`<div class="result-item ${sc(item.pct)}"><div class="rlabel">${item.label}</div><div class="value">${item.value}</div><div class="req">${item.req}</div><div class="req">${item.pct}% ${badge(item.pct)}</div>${bar(item.pct)}</div>`;});
+  rHTML+='</div>';
+
+  // 詳細テーブル
+  const detailHTML=`<table class="full-result-table" style="margin-bottom:14px;">
+    <tr><th>指標</th><th>値</th><th>目安</th></tr>
+    <tr><td>NFC%DM</td><td>${h.nfcPct}%</td><td>${req.nfc_range}%</td></tr>
+    <tr><td>NR</td><td>${h.nr}</td><td>目安 ${req.nr}</td></tr>
+    <tr><td>脂肪%DM</td><td>${h.fatPct}%</td><td>&lt;5%</td></tr>
+    <tr><td>RDP:NFC</td><td>${h.rdpNfc||'-'}</td><td>1:3</td></tr>
+  </table>`;
+
+  // 改善案（保存時のデータから再計算）
+  // rowsを復元してsuggestを実行
+  const feeds=loadFeeds();
+  const rows=h.feeds.map(f=>{
+    const feed=feeds.find(x=>x.name===f.name);
+    return feed?{feed,amount:f.amount}:null;
+  }).filter(x=>x!==null);
+
+  let improveHTML='';
+  if(rows.length>0 && rows.length===h.feeds.length){
+    const t=calcTotals(rows);
+    const c1=buildCase1(rows,req,t.cp,t.tdn,t.dm,t.ca,t.p,t.fat,t.nfc);
+    const c2=buildCase2(rows,req,t.cp,t.tdn,t.dm,t.ca,t.p,t.fat,t.nfc);
+    improveHTML=`<div style="border:2px solid #ff8f00;border-radius:12px;padding:14px;margin-top:4px;">
+      <div class="card-title" style="color:#ff8f00;margin-bottom:10px;">💡 改善案</div>
+      ${c1}
+      <hr style="border:none;border-top:1px solid #eee;margin:12px 0;">
+      ${c2}
+    </div>`;
+  } else {
+    improveHTML=`<div class="note warn">⚠️ 一部の飼料がDBから削除されているため改善案を表示できません。</div>`;
+  }
+
+  document.getElementById('detail-modal-content').innerHTML=
+    farmerLine+memoLine+dateLine+feedListHTML+
+    '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">'+
+    rHTML+detailHTML+improveHTML;
+
+  document.getElementById('detail-modal').classList.add('open');
+}
+
+
+// ===== 改善案 =====
+function suggestImprovements() {
+  const stage = document.getElementById('stage-select').value;
+  const req = REQUIREMENTS[stage];
+  const rows = getCurrentFeedRows();
+  if (rows.length === 0) return;
+
+  // 現在の合計を再計算
+  let totalDM=0,totalCP=0,totalTDN=0,totalCa=0,totalP=0,totalFat=0,totalNFC=0,totalRDP=0;
+  rows.forEach(({feed,amount})=>{
+    const dm=amount*(1-feed.moisture/100);
+    totalDM+=dm; totalCP+=dm*feed.cp/100*1000; totalTDN+=dm*feed.tdn/100;
+    totalCa+=dm*(feed.ca||0)/100*1000; totalP+=dm*(feed.p||0)/100*1000;
+    totalFat+=dm*(feed.fat||0)/100;
+    if(feed.nfc!=null)totalNFC+=dm*feed.nfc/100;
+    if(feed.rdp!=null)totalRDP+=dm*feed.rdp/100*1000;
+  });
+
+  const area = document.getElementById('improvement-area');
+  area.innerHTML = '';
+
+  // ===== Case 1: 給与量調整案 =====
+  let case1HTML = buildCase1(rows, req, totalCP, totalTDN, totalDM, totalCa, totalP, totalFat, totalNFC);
+  // ===== Case 2: 飼料追加案 =====
+  let case2HTML = buildCase2(rows, req, totalCP, totalTDN, totalDM, totalCa, totalP, totalFat, totalNFC);
+
+  area.innerHTML = `
+    <div class="card" style="border:2px solid #ff8f00;">
+      <div class="card-title" style="color:#ff8f00;">💡 改善案</div>
+      ${case1HTML}
+      <hr style="border:none;border-top:1px solid #eee;margin:14px 0;">
+      ${case2HTML}
+    </div>`;
+  area.scrollIntoView({behavior:'smooth'});
+}
+
+function calcTotals(rows) {
+  let dm=0,cp=0,tdn=0,ca=0,p=0,fat=0,nfc=0,rdp=0;
+  rows.forEach(({feed,amount})=>{
+    const d=amount*(1-feed.moisture/100);
+    dm+=d; cp+=d*feed.cp/100*1000; tdn+=d*feed.tdn/100;
+    ca+=d*(feed.ca||0)/100*1000; p+=d*(feed.p||0)/100*1000;
+    fat+=d*(feed.fat||0)/100;
+    if(feed.nfc!=null)nfc+=d*feed.nfc/100;
+    if(feed.rdp!=null)rdp+=d*feed.rdp/100*1000;
+  });
+  const tdnG=tdn*1000;
+  return {dm,cp,tdn,ca,p,fat,nfc,rdp,
+    fatPct:dm>0?fat/dm*100:0, cpPct:dm>0?cp/dm/10:0,
+    nfcPct:dm>0?nfc/dm*100:0, nr:cp>0?(tdnG-cp)/cp:0};
+}
+
+function buildCase1(rows, req, tCP, tTDN, tDM, tCa, tP, tFat, tNFC) {
+  // TDN不足/過剰の場合、TDN基準でスケール
+  const tdnRatio = req.tdn / tTDN;
+  const cpRatio  = req.cp  / tCP;
+  // 両方達成するスケール係数: max(tdnRatio, cpRatio) だと過剰になる可能性
+  // TDNとCPのバランスを取るため加重平均
+  let k = (tdnRatio * 0.6 + cpRatio * 0.4);
+  // kが0.85〜1.15の範囲の場合は「ほぼ適正」
+  const alreadyOk = Math.abs(k - 1.0) < 0.05
+    && (tCP/req.cp)*100 >= 90 && (tCP/req.cp)*100 <= 120
+    && (tTDN/req.tdn)*100 >= 90 && (tTDN/req.tdn)*100 <= 120;
+
+  if (alreadyOk) {
+    return `<div style="margin-bottom:8px;"><div class="suggest-title">① 給与量調整案</div><div class="note" style="background:#e8f5e9;color:#1b5e20;">✓ 現在の給与量はほぼ適正です。大きな調整は不要です。</div></div>`;
+  }
+
+  const adjRows = rows.map(r => ({...r, adjAmount: parseFloat((r.amount * k).toFixed(2))}));
+  const adjTotals = calcTotals(adjRows.map(r=>({feed:r.feed,amount:r.adjAmount})));
+  const fatOk = adjTotals.fatPct <= req.fat_max;
+
+  let tableRows = adjRows.map(r => {
+    const diff = r.adjAmount - r.amount;
+    const diffStr = diff >= 0 ? `<span style="color:var(--ok)">+${diff.toFixed(2)}</span>` : `<span style="color:var(--ng)">${diff.toFixed(2)}</span>`;
+    return `<tr><td>${r.feed.name}</td><td style="text-align:right">${r.amount.toFixed(2)}</td><td style="text-align:right"><b>${r.adjAmount.toFixed(2)}</b></td><td style="text-align:right">${diffStr}</td></tr>`;
+  }).join('');
+
+  const cpPct2 = Math.round(adjTotals.cp/req.cp*100);
+  const tdnPct2 = Math.round(adjTotals.tdn/req.tdn*100);
+  const dmPct2 = Math.round(adjTotals.dm/req.dm*100);
+
+  function sc(p){return p>=90&&p<=120?'ok':((p>=75&&p<90)||(p>120&&p<=140))?'warn':'ng';}
+  function mini(label,val,pct){return `<span class="mini-result" style="background:${sc(pct)==='ok'?'#e8f5e9':sc(pct)==='warn'?'#fff3e0':'#ffebee'}">${label} ${val} (${pct}%)</span>`;}
+
+  let fatWarn = !fatOk ? '<div class="note warn" style="margin-top:6px;">⚠️ 給与量増加により脂肪%が5%を超える可能性があります。</div>' : '';
+
+  return `<div style="margin-bottom:4px;">
+    <div class="suggest-title">① 給与量調整案 <span class="badge badge-warn">×${k.toFixed(2)}倍スケール</span></div>
+    <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">TDN・CPを同時に要求量へ近づけるよう各飼料を一括調整した案です。</p>
+    <table class="full-result-table" style="margin-bottom:8px;">
+      <tr><th>飼料名</th><th style="text-align:right">現在(kg)</th><th style="text-align:right">推奨(kg)</th><th style="text-align:right">増減</th></tr>
+      ${tableRows}
+    </table>
+    <div class="mini-results" style="margin-bottom:6px;">
+      ${mini('CP',Math.round(adjTotals.cp)+'g',cpPct2)}
+      ${mini('TDN',adjTotals.tdn.toFixed(2)+'kg',tdnPct2)}
+      ${mini('DM',adjTotals.dm.toFixed(2)+'kg',dmPct2)}
+      <span class="mini-result">NFC ${adjTotals.nfcPct.toFixed(1)}%</span>
+      <span class="mini-result">脂肪 ${adjTotals.fatPct.toFixed(1)}%</span>
+      <span class="mini-result">NR ${adjTotals.nr.toFixed(1)}</span>
+    </div>
+    ${fatWarn}
+  </div>`;
+}
+
+function buildCase2(rows, req, tCP, tTDN, tDM, tCa, tP, tFat, tNFC) {
+  const feeds = loadFeeds();
+  const currentNames = rows.map(r=>r.feed.name);
+
+  // 不足・過剰を特定
+  const cpShort  = tCP  < req.cp  * 0.90;
+  const tdnShort = tTDN < req.tdn * 0.90;
+  const caShort  = tCa  < req.ca  * 0.90;
+  const pShort   = tP   < req.p   * 0.90;
+  const fatOver  = tDM>0 && (tFat/tDM*100) > req.fat_max;
+  const nfcLow   = tDM>0 && (tNFC/tDM*100) < 15;
+  const tdnG = tTDN*1000;
+  const nr = tCP>0?(tdnG-tCP)/tCP:0;
+  const cpOver  = tCP > req.cp * 1.20;
+  const tdnOver = tTDN> req.tdn* 1.20;
+
+  // 何も問題ない場合
+  if (!cpShort && !tdnShort && !caShort && !pShort && !nfcLow && !fatOver && !cpOver && !tdnOver) {
+    return `<div><div class="suggest-title">② 飼料追加案</div><div class="note" style="background:#e8f5e9;color:#1b5e20;">✓ 現在の飼料設計は概ね適正です。追加が必要な飼料はありません。</div></div>`;
+  }
+
+  // 問題点のリスト
+  let issues = [];
+  if(cpShort) issues.push({type:'cp', label:'CP不足', short: req.cp - tCP});
+  if(tdnShort) issues.push({type:'tdn', label:'TDN不足', short: req.tdn - tTDN});
+  if(caShort) issues.push({type:'ca', label:'Ca不足', short: req.ca - tCa});
+  if(nfcLow) issues.push({type:'nfc', label:'NFC低め'});
+  if(fatOver) issues.push({type:'fat', label:'脂肪過剰'});
+  if(cpOver) issues.push({type:'cpover', label:'CP過剰（受胎率↓リスク）'});
+
+  let issueHTML = '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">' +
+    issues.map(i=>`<span class="badge badge-ng">${i.label}</span>`).join('') + '</div>';
+
+  // 候補飼料のスコアリング
+  function scoreFeed(f) {
+    if(currentNames.includes(f.name)) return null; // 既に使用中
+    let score = 0;
+    let reasons = [];
+    let addAmountKg = null;
+
+    if(cpShort && !tdnShort) {
+      // CP不足→高CP飼料
+      if(f.cp > 20) { score += (f.cp - 20) * 2; reasons.push(`CP高め(${f.cp}%)`); }
+      // 必要追加量: CPshort(g) をこの飼料のDM1kgで満たすには
+      const cpPerDmKg = f.cp/100*1000; // g/kgDM
+      if(cpPerDmKg>0) {
+        const dmNeeded = issues.find(i=>i.type==='cp').short / cpPerDmKg;
+        addAmountKg = dmNeeded / (1-f.moisture/100);
+      }
+    }
+    if(tdnShort && !cpShort) {
+      // TDN不足→高TDN飼料
+      if(f.tdn > 70) { score += (f.tdn - 70) * 1.5; reasons.push(`TDN高め(${f.tdn}%)`); }
+      const tdnPerDmKg = f.tdn/100;
+      if(tdnPerDmKg>0) {
+        const dmNeeded = issues.find(i=>i.type==='tdn').short / tdnPerDmKg;
+        addAmountKg = dmNeeded / (1-f.moisture/100);
+      }
+    }
+    if(cpShort && tdnShort) {
+      // 両方不足→バランス良く補える飼料
+      score += f.cp * 0.5 + f.tdn * 0.3;
+      reasons.push('CP・TDN両方補給');
+      const cpPerDm = f.cp/100*1000; const tdnPerDm = f.tdn/100;
+      const needByCp = cpPerDm>0 ? (issues.find(i=>i.type==='cp').short/cpPerDm) : 999;
+      const needByTdn = tdnPerDm>0 ? (issues.find(i=>i.type==='tdn').short/tdnPerDm) : 999;
+      const dmNeeded = Math.min(needByCp, needByTdn);
+      addAmountKg = dmNeeded / (1-f.moisture/100);
+    }
+    if(caShort) {
+      if(f.ca > 0.5) { score += f.ca * 10; reasons.push(`Ca高め(${f.ca}%)`); }
+    }
+    if(nfcLow) {
+      if(f.nfc!=null && f.nfc > 30) { score += (f.nfc-30)*0.5; reasons.push(`NFC高め(${f.nfc}%)`); }
+    }
+    if(fatOver) {
+      if(f.fat < 3) { score += (3-f.fat)*2; reasons.push(`脂肪低め(${f.fat}%)`); }
+      else score -= f.fat * 3; // 脂肪多い飼料はペナルティ
+    }
+    // 脂肪が高い飼料はペナルティ
+    if(f.fat > 10) score -= f.fat * 2;
+    if(score <= 0) return null;
+
+    return { feed:f, score, reasons, addAmountKg };
+  }
+
+  const candidates = feeds
+    .map(f=>scoreFeed(f))
+    .filter(x=>x!==null)
+    .sort((a,b)=>b.score-a.score)
+    .slice(0,3);
+
+  if(candidates.length === 0) {
+    return `<div><div class="suggest-title">② 飼料追加案</div><div class="note warn">現在の飼料データベースから適切な追加候補が見つかりませんでした。</div></div>`;
+  }
+
+  let candHTML = candidates.map((c,i) => {
+    const addKg = c.addAmountKg ? parseFloat(c.addAmountKg.toFixed(2)) : null;
+    // 追加した場合の予測
+    let afterHTML = '';
+    if(addKg && addKg < 20 && addKg > 0) {
+      const newRows = [...rows, {feed:c.feed, amount:addKg}];
+      const at = calcTotals(newRows);
+      function sc(p){return p>=90&&p<=120?'ok':((p>=75&&p<90)||(p>120&&p<=140))?'warn':'ng';}
+      function mini2(label,val,pct){return `<span class="mini-result" style="font-size:10px;background:${sc(pct)==='ok'?'#e8f5e9':sc(pct)==='warn'?'#fff3e0':'#ffebee'}">${label} ${pct}%</span>`;}
+      afterHTML = `<div style="margin-top:6px;">
+        <div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">追加後の予測:</div>
+        <div class="mini-results">
+          ${mini2('CP',Math.round(at.cp),Math.round(at.cp/req.cp*100))}
+          ${mini2('TDN',at.tdn.toFixed(2),Math.round(at.tdn/req.tdn*100))}
+          ${mini2('DM',at.dm.toFixed(2),Math.round(at.dm/req.dm*100))}
+          <span class="mini-result" style="font-size:10px">NFC ${at.nfcPct.toFixed(1)}%</span>
+          <span class="mini-result" style="font-size:10px">脂肪 ${at.fatPct.toFixed(1)}%</span>
+          <span class="mini-result" style="font-size:10px">NR ${at.nr.toFixed(1)}</span>
+        </div>
+      </div>`;
+    }
+    return `<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+        <div>
+          <span style="font-size:13px;font-weight:700;">${i+1}. ${c.feed.name}</span>
+          <span style="font-size:11px;color:var(--text-sub);margin-left:6px;">${c.feed.cat}</span>
+        </div>
+        ${addKg && addKg < 20 ? `<span class="badge badge-warn">推奨: 約${addKg}kg/日</span>` : ''}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;">
+        ${c.reasons.map(r=>`<span class="badge badge-info">${r}</span>`).join('')}
+      </div>
+      <div class="master-grid" style="margin-top:6px;padding-top:6px;border-top:1px solid #f5f5f5;">
+        <div><span style="color:var(--text-sub)">CP</span> ${c.feed.cp}%</div>
+        <div><span style="color:var(--text-sub)">TDN</span> ${c.feed.tdn}%</div>
+        <div><span style="color:var(--text-sub)">NFC</span> ${c.feed.nfc??'-'}%</div>
+        <div><span style="color:var(--text-sub)">脂肪</span> ${c.feed.fat}%</div>
+      </div>
+      ${afterHTML}
+    </div>`;
+  }).join('');
+
+  return `<div>
+    <div class="suggest-title">② 飼料追加案</div>
+    <p style="font-size:12px;color:var(--text-sub);margin-bottom:8px;">現在の給与量はそのままで、以下の飼料を追加することで改善できます。</p>
+    ${issueHTML}
+    ${candHTML}
+  </div>`;
+}
+
+</script>
+</body>
+</html>
